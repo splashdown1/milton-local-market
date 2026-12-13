@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1115" />
+  <title>Milton Local Market Launcher</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --border: #2a2f3b;
+      --text: #e6e8ee;
+      --muted: #9aa1b2;
+      --fb: #2563eb;
+      --cl: #7c3aed;
+      --ebay: #059669;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 1.3rem; margin: 0 0 4px; font-weight: 700; }
+    p.sub { color: var(--muted); font-size: 0.88rem; margin: 0 0 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #111318;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .launch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    @media (max-width: 520px) {
+      .row { grid-template-columns: 1fr 1fr; }
+      .row .full { grid-column: 1 / -1; }
+      .launch-grid { grid-template-columns: 1fr; }
+    }
+    button {
+      width: 100%;
+      padding: 13px 10px;
+      border: none;
+      border-radius: 9px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+    button:hover { filter: brightness(1.08); }
+    .btn-fb { background: var(--fb); }
+    .btn-cl { background: var(--cl); }
+    .btn-ebay { background: var(--ebay); }
+    .btn-all {
+      margin-top: 8px;
+      background: #2b3140;
+      border: 1px solid var(--border);
+    }
+    .btn-copy {
+      margin-top: 8px;
+      background: transparent;
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 10px;
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .preset-btn {
+      background: #222631;
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 11px 8px;
+      color: var(--text);
+    }
+    .url-box {
+      margin-top: 12px;
+      padding: 10px;
+      background: #111318;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      word-break: break-all;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .url-box div { margin-bottom: 7px; }
+    .url-box div:last-child { margin-bottom: 0; }
+    .tag { color: #e6e8ee; font-weight: 700; }
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 50;
+      border: 1px solid var(--border);
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Milton Local Market Launcher</h1>
+    <p class="sub">Pre-filtered local pickup searches · Facebook Marketplace · Craigslist Pensacola · eBay Local</p>
+
+    <div class="card">
+      <label for="kw">Search Keywords</label>
+      <input id="kw" type="text" value="battery charger" placeholder="e.g. Schumacher charger, engine starter" autocomplete="off" />
+
+      <div class="row">
+        <div>
+          <label for="maxPrice">Max Price ($)</label>
+          <input id="maxPrice" type="number" inputmode="numeric" value="75" placeholder="Any" min="0" />
+        </div>
+        <div>
+          <label for="zip">ZIP Code</label>
+          <input id="zip" type="text" inputmode="numeric" value="32570" maxlength="5" />
+        </div>
+        <div class="full">
+          <label for="radius">Radius (Miles)</label>
+          <select id="radius">
+            <option value="5">5 miles</option>
+            <option value="10">10 miles</option>
+            <option value="15" selected>15 miles</option>
+            <option value="25">25 miles</option>
+            <option value="40">40 miles</option>
+            <option value="50">50 miles</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label for="days">FB Listed Within</label>
+          <select id="days">
+            <option value="">Any time</option>
+            <option value="1">Last 24 hours</option>
+            <option value="7" selected>Last 7 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
+        </div>
+        <div>
+          <label for="sort">Sort Order</label>
+          <select id="sort">
+            <option value="newest" selected>Newest first</option>
+            <option value="price">Price: lowest first</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="launch-grid">
+        <button class="btn-fb" id="btnFb" type="button">Facebook</button>
+        <button class="btn-cl" id="btnCl" type="button">Craigslist</button>
+        <button class="btn-ebay" id="btnEbay" type="button">eBay Local</button>
+      </div>
+      <button class="btn-all" id="btnAll" type="button">Open All Three Tabs</button>
+      <button class="btn-copy" id="btnCopy" type="button">Copy All URLs</button>
+
+      <div class="url-box" id="urlPreview"></div>
+      <p class="hint">Tip: Allow pop-ups for this site if “Open All” only opens one tab. Your last search is remembered on this device.</p>
+    </div>
+
+    <div class="card">
+      <label>One-Tap Presets</label>
+      <div class="presets">
+        <button class="preset-btn" type="button" data-q="car battery charger" data-p="75">Battery Chargers (≤$75)</button>
+        <button class="preset-btn" type="button" data-q="engine starter charger" data-p="100">Engine Starters (≤$100)</button>
+        <button class="preset-btn" type="button" data-q="Schumacher charger" data-p="80">Schumacher (≤$80)</button>
+        <button class="preset-btn" type="button" data-q="jump starter" data-p="60">Jump Starters (≤$60)</button>
+        <button class="preset-btn" type="button" data-q="battery tender" data-p="50">Battery Tender (≤$50)</button>
+        <button class="preset-btn" type="button" data-q="portable power station" data-p="150">Power Station (≤$150)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const kwEl = document.getElementById('kw');
+    const maxPriceEl = document.getElementById('maxPrice');
+    const zipEl = document.getElementById('zip');
+    const radiusEl = document.getElementById('radius');
+    const daysEl = document.getElementById('days');
+    const sortEl = document.getElementById('sort');
+    const previewEl = document.getElementById('urlPreview');
+    const toastEl = document.getElementById('toast');
+    const STORAGE_KEY = 'milton-market-v1';
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s.kw != null) kwEl.value = s.kw;
+        if (s.maxPrice != null) maxPriceEl.value = s.maxPrice;
+        if (s.zip != null) zipEl.value = s.zip;
+        if (s.radius != null) radiusEl.value = s.radius;
+        if (s.days != null) daysEl.value = s.days;
+        if (s.sort != null) sortEl.value = s.sort;
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          kw: kwEl.value,
+          maxPrice: maxPriceEl.value,
+          zip: zipEl.value,
+          radius: radiusEl.value,
+          days: daysEl.value,
+          sort: sortEl.value
+        }));
+      } catch (e) {}
+    }
+
+    function getUrls() {
+      const q = kwEl.value.trim();
+      const maxP = maxPriceEl.value.trim();
+      const zip = (zipEl.value.trim() || '32570').replace(/\D/g, '').slice(0, 5);
+      const rad = radiusEl.value;
+      const isPriceSort = sortEl.value === 'price';
+
+      // Facebook Marketplace (local pickup)
+      const fbParams = new URLSearchParams();
+      if (q) fbParams.set('query', q);
+      if (maxP) fbParams.set('maxPrice', maxP);
+      if (daysEl.value) fbParams.set('daysSinceListed', daysEl.value);
+      fbParams.set('sortBy', isPriceSort ? 'price_ascend' : 'creation_time_descend');
+      fbParams.set('deliveryMethod', 'local_pick_up');
+      // Approximate location bias via ZIP when possible
+      if (zip) fbParams.set('exact', 'false');
+      const fbUrl = 'https://www.facebook.com/marketplace/category/search?' + fbParams.toString();
+
+      // Craigslist Pensacola
+      const clParams = new URLSearchParams();
+      if (q) clParams.set('query', q);
+      if (maxP) clParams.set('max_price', maxP);
+      clParams.set('postal', zip);
+      clParams.set('search_distance', rad);
+      clParams.set('sort', isPriceSort ? 'priceasc' : 'date');
+      const clUrl = 'https://pensacola.craigslist.org/search/sss?' + clParams.toString();
+
+      // eBay Local Pickup Only
+      const ebParams = new URLSearchParams();
+      if (q) ebParams.set('_nkw', q);
+      if (maxP) {
+        ebParams.set('_udhi', maxP);
+        ebParams.set('rt', 'nc');
+      }
+      ebParams.set('LH_PrefLoc', '99');
+      ebParams.set('_stpos', zip);
+      ebParams.set('_sadis', rad);
+      ebParams.set('LH_LocalPickupOnly', '1');
+      ebParams.set('_sop', isPriceSort ? '15' : '10');
+      const ebayUrl = 'https://www.ebay.com/sch/i.html?' + ebParams.toString();
+
+      return { fbUrl, clUrl, ebayUrl };
+    }
+
+    function updatePreview() {
+      const { fbUrl, clUrl, ebayUrl } = getUrls();
+      previewEl.innerHTML =
+        `<div><span class="tag">FB:</span> ${fbUrl}</div>` +
+        `<div><span class="tag">CL:</span> ${clUrl}</div>` +
+        `<div><span class="tag">eBay:</span> ${ebayUrl}</div>`;
+      saveState();
+    }
+
+    function openUrl(url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    [kwEl, maxPriceEl, zipEl, radiusEl, daysEl, sortEl].forEach(el => {
+      el.addEventListener('input', updatePreview);
+      el.addEventListener('change', updatePreview);
+    });
+
+    document.getElementById('btnFb').addEventListener('click', () => openUrl(getUrls().fbUrl));
+    document.getElementById('btnCl').addEventListener('click', () => openUrl(getUrls().clUrl));
+    document.getElementById('btnEbay').addEventListener('click', () => openUrl(getUrls().ebayUrl));
+
+    document.getElementById('btnAll').addEventListener('click', () => {
+      const { fbUrl, clUrl, ebayUrl } = getUrls();
+      // Open in reverse order so FB tends to land in front on many browsers
+      openUrl(ebayUrl);
+      openUrl(clUrl);
+      openUrl(fbUrl);
+      showToast('Opened three tabs (check pop-up blocker)');
+    });
+
+    document.getElementById('btnCopy').addEventListener('click', async () => {
+      const { fbUrl, clUrl, ebayUrl } = getUrls();
+      const text = `Facebook:\n${fbUrl}\n\nCraigslist:\n${clUrl}\n\neBay:\n${ebayUrl}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('URLs copied');
+      } catch (e) {
+        showToast('Copy failed — select from the box below');
+      }
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        kwEl.value = btn.dataset.q;
+        maxPriceEl.value = btn.dataset.p;
+        updatePreview();
+        showToast('Preset applied');
+      });
+    });
+
+    loadState();
+    updatePreview();
+  </script>
+</body>
+</html>
